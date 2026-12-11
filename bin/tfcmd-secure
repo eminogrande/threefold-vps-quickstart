@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+SERVICE="threefold-vps-kit-seed"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/threefold-vps-kit"
+NETWORK_FILE="$CONFIG_DIR/network"
+COUNT_FILE="$CONFIG_DIR/seed-chunks"
+LOCK_DIR="$CONFIG_DIR/lock"
+TFCMD_BIN="${TFCMD_BIN:-tfcmd}"
+
+if [[ $# -eq 0 ]]; then
+  exec "$TFCMD_BIN" --help
+fi
+
+case "${1:-}" in
+  version|--help|help)
+    exec "$TFCMD_BIN" "$@"
+    ;;
+  login)
+    echo "Use tfcmd-login so the seed never enters shell history." >&2
+    exit 2
+    ;;
+esac
+
+[[ -f "$NETWORK_FILE" && -f "$COUNT_FILE" ]] || {
+  echo "Run tfcmd-login first." >&2
+  exit 1
+}
+
+read_secret() {
+  local service="$1"
+  case "$(uname -s)" in
+    Darwin)
+      security find-generic-password -a "$USER" -s "$service" -w
+      ;;
+    Linux)
+      secret-tool lookup service "$service" account "$USER"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+network="$(<"$NETWORK_FILE")"
+count="$(<"$COUNT_FILE")"
+seed=""
+for index in $(seq 1 "$count"); do
+  chunk="$(read_secret "$SERVICE-$index")" || {
+    echo "Run tfcmd-login first." >&2
+    exit 1
+  }
+  seed+="$chunk"
+done
+
+case "$(uname -s)" in
+  Darwin) TF_CONFIG_DIR="$HOME/Library/Application Support" ;;
+  Linux) TF_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}" ;;
+  *) echo "Unsupported operating system." >&2; exit 1 ;;
+esac
+TF_CONFIG="$TF_CONFIG_DIR/.tfgridconfig"
+
+mkdir -p "$CONFIG_DIR" "$TF_CONFIG_DIR"
+mkdir "$LOCK_DIR" 2>/dev/null || {
+  echo "Another secure tfcmd command is running." >&2
+  exit 1
+}
+
+# shellcheck disable=SC2329
+cleanup() {
+  rm -f "$TF_CONFIG"
+  rmdir "$LOCK_DIR" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+[[ ! -L "$TF_CONFIG" ]] || {
+  echo "Refusing symlinked ThreeFold configuration." >&2
+  exit 1
+}
+
+printf '{"mnemonics":"%s","network":"%s"}' "$seed" "$network" > "$TF_CONFIG"
+chmod 600 "$TF_CONFIG"
+unset seed chunk
+
+set +e
+"$TFCMD_BIN" "$@"
+exit_code=$?
+set -e
+exit "$exit_code"

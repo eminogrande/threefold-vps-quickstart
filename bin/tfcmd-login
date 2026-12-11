@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+SERVICE="threefold-vps-kit-seed"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/threefold-vps-kit"
+NETWORK_FILE="$CONFIG_DIR/network"
+COUNT_FILE="$CONFIG_DIR/seed-chunks"
+CHUNK_SIZE=96
+
+mkdir -p "$CONFIG_DIR"
+
+read -r -p "ThreeFold network [main/test/dev/qa]: " network
+case "$network" in
+  main|test|dev|qa) ;;
+  *) echo "Invalid network: $network" >&2; exit 2 ;;
+esac
+
+read -r -s -p "ThreeFold seed: " seed
+echo
+
+word_count="$(wc -w <<<"$seed" | tr -d ' ')"
+if [[ "$word_count" != "12" && "$word_count" != "24" ]]; then
+  echo "Seed must contain 12 or 24 words." >&2
+  exit 2
+fi
+
+store_chunk() {
+  local index="$1"
+  local value="$2"
+  local service="$SERVICE-$index"
+
+  case "$(uname -s)" in
+    Darwin)
+      printf '%s\n%s\n' "$value" "$value" |
+        security add-generic-password -a "$USER" -s "$service" -U -w
+      ;;
+    Linux)
+      command -v secret-tool >/dev/null 2>&1 || {
+        echo "Install secret-tool or use an isolated tfcmd account." >&2
+        exit 1
+      }
+      printf '%s' "$value" |
+        secret-tool store --label="$service" service "$service" account "$USER"
+      ;;
+    *)
+      echo "Unsupported operating system for secure seed storage." >&2
+      exit 1
+      ;;
+  esac
+}
+
+delete_chunk() {
+  local service="$1"
+  case "$(uname -s)" in
+    Darwin)
+      security delete-generic-password -a "$USER" -s "$service" >/dev/null 2>&1 || true
+      ;;
+    Linux)
+      secret-tool clear service "$service" account "$USER" >/dev/null 2>&1 || true
+      ;;
+  esac
+}
+
+for index in {1..8}; do
+  delete_chunk "$SERVICE-$index"
+done
+
+count=$(( (${#seed} + CHUNK_SIZE - 1) / CHUNK_SIZE ))
+for index in $(seq 1 "$count"); do
+  start=$(( (index - 1) * CHUNK_SIZE ))
+  chunk="${seed:start:CHUNK_SIZE}"
+  store_chunk "$index" "$chunk"
+done
+
+printf '%s\n' "$network" > "$NETWORK_FILE"
+printf '%s\n' "$count" > "$COUNT_FILE"
+chmod 600 "$NETWORK_FILE" "$COUNT_FILE"
+unset seed chunk
+
+echo "ThreeFold seed stored in the operating-system keychain."

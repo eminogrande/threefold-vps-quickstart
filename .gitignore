@@ -1,0 +1,15 @@
+# Local configuration and credentials
+.env
+.state/
+*.conf
+*.key
+*.pem
+*.png
+
+# ThreeFold
+.tfgridconfig
+
+# Operating systems and editors
+.DS_Store
+.idea/
+.vscode/
