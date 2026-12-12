@@ -109,6 +109,12 @@ Read AGENTS.md. Deploy the ThreeFold VM configured in .env, bootstrap Hello Worl
 
 The complete walkthrough is in [docs/AGENT_TUTORIAL.md](docs/AGENT_TUTORIAL.md).
 
+## Live test proof
+
+The successful deployment, HTTP response, WireGuard handshake, tunnel ping, egress IP, and later grace-period state are recorded in [docs/PROOF.md](docs/PROOF.md).
+
+Sanitized raw excerpts are available in [docs/proof/live-test-excerpt.txt](docs/proof/live-test-excerpt.txt).
+
 ## Architecture
 
 ```text
