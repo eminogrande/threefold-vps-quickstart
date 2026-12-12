@@ -64,6 +64,8 @@ Node inventory changes. Confirm the node is healthy, rentable for deployments, a
 
 The default example is approximately `1.45 TFT/hour` under the current pricing policy and minimum TFT price.
 
+Do not run the wallet to zero. ThreeFold moves underfunded contracts into a grace period, reserves billed funds for distribution, and may leave too little free TFT for tfcmd's cancellation fee. Destroy the VM before its estimated runtime ends.
+
 ### 5. Deploy and bootstrap
 
 ```bash

@@ -18,7 +18,9 @@ Deliver one observable end-to-end result:
 - Ask the user to run `tfcmd-login` in their own terminal.
 - Never print `.state/*.conf`, private keys, QR contents, or tfcmd credentials.
 - Never commit `.env`, `.state/`, keys, or WireGuard configs.
-- Show the estimated cost before creating a contract.
+- Show the estimated cost and runtime before creating a contract.
+- Keep at least the current tfcmd cancellation fee in free TFT.
+- Destroy the deployment before the calculated runtime ends.
 - Use the node ID from `.env`; do not silently choose another node.
 - Do not enable Mycelium or Yggdrasil for this public-IPv4 workflow.
 - Do not destroy resources unless the user explicitly asks.
@@ -112,6 +114,12 @@ Report only demonstrated results:
 Do not claim full-tunnel operation from a split-tunnel ping alone.
 
 ## Known failures and fixes
+
+### Wallet is nearly empty
+
+The contract may enter `GracePeriod`, the VM may stop, and most funds may become reserved payments. tfcmd can also refuse cancellation when the free balance is below its minimum fee.
+
+Do not wait for automatic cleanup. Stop and destroy the deployment before exhaustion.
 
 ### `OnlyTwinAdminCanDeployOnThisNode`
 

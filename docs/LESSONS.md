@@ -117,3 +117,17 @@ The chain stored an average TFT price of 2 mUSD but a minimum of 10 mUSD. Contra
 A 2 CPU, 4 GB, 20 GB VM with one public IPv4 was estimated at 1.45 TFT/hour. A 3.4658 TFT wallet therefore provided about 2 hours 23 minutes.
 
 Always estimate runtime before deployment.
+
+## 18. Running to zero locks the remaining funds
+
+When the wallet could no longer cover billing:
+
+- The VM became unreachable.
+- The VM contract entered `GracePeriod`.
+- The account showed almost no free TFT.
+- Most remaining TFT appeared as reserved contract funds.
+- tfcmd could not cancel because its minimum fee was 2 TFT.
+
+Reserved contract funds are billed payments awaiting distribution to beneficiaries. They are not free balance and should not be expected to return.
+
+Keep at least the current cancellation fee free, and destroy the deployment before the calculated runtime ends.

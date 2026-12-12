@@ -90,3 +90,11 @@ The repository intentionally contains no real seed, password, private key, token
 Creating a ThreeFold contract spends funds. Agents must show the estimate first and must not deploy on a different node silently.
 
 Cancellation is supported through `scripts/destroy.sh`, but agents must not run it without explicit approval.
+
+## Wallet exhaustion
+
+Do not rely on automatic contract cleanup.
+
+An underfunded contract can enter `GracePeriod`, stop the VM, and reserve billed funds for distribution. Those reserved funds are not free balance.
+
+tfcmd can also require a minimum free balance for cancellation. Keep enough free TFT for the current cancellation fee and destroy the deployment before its estimated runtime ends.
